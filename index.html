@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutor Virtual MIA — UMinho (Demo Interativa Multi-UC)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: 320px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 24px;
+      gap: 16px;
+      max-width: 1100px;
+    }
+    h1 { margin: 0; font-size: 1.3rem; }
+    h2 { margin: 0 0 8px 0; font-size: 1.05rem; }
+    label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    textarea { resize: vertical; min-height: 115px; }
+    .status {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.88rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+    .panel { display: none; flex: 1; flex-direction: column; gap: 12px; }
+    .panel.active { display: flex; }
+    .chat-box {
+      flex: 1; min-height: 360px; max-height: 55vh; overflow-y: auto;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg { padding: 10px 14px; border-radius: 10px; max-width: 85%; line-height: 1.45; font-size: 0.92rem; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: #1d4ed8; }
+    .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+    .meta { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+    .chat-input-row { display: flex; gap: 8px; }
+    button.primary { background: var(--accent); color: #0f172a; border: none; border-radius: 8px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card .val { font-size: 1.45rem; font-weight: 700; color: var(--accent); }
+    pre { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 0.84rem; line-height: 1.45; white-space: pre-wrap; }
+    @media (max-width: 820px) { body { flex-direction: column; } aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border); } }
+  </style>
+</head>
+<body>
+  <aside>
+    <h2>Configuração do Tutor</h2>
+    <div class="status">Ollama (modo demonstração local): localhost:11434</div>
+
+    <div>
+      <label for="modelo">Modelo local</label>
+      <select id="modelo">
+        <option value="qwen2.5:3b" selected>qwen2.5:3b (recomendado CPU)</option>
+        <option value="qwen2.5:7b">qwen2.5:7b (GPU >= 8 GB)</option>
+        <option value="llama3.1:8b">llama3.1:8b</option>
+        <option value="gemma2:9b">gemma2:9b</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="ucSelect">Unidade Curricular (MIA — UMinho)</label>
+      <select id="ucSelect"></select>
+    </div>
+
+    <div>
+      <label for="nivel">Nível do estudante</label>
+      <select id="nivel">
+        <option>Iniciante</option>
+        <option selected>Intermédio</option>
+        <option>Avançado</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="modo">Modo pedagógico</label>
+      <select id="modo">
+        <option>Explicar Conteúdo</option>
+        <option>Propor Exercício</option>
+        <option>Feedback Personalizado</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="temperatura">Temperatura: <span id="tempVal">0.4</span></label>
+      <input id="temperatura" type="range" min="0" max="1" step="0.1" value="0.4" />
+    </div>
+
+    <div>
+      <label for="ementa">Ementa / Conteúdos da UC</label>
+      <textarea id="ementa"></textarea>
+    </div>
+
+    <button class="secondary" id="btnLimpar">Limpar conversa</button>
+  </aside>
+
+  <main>
+    <h1>Tutor Virtual Multi-UC — Mestrado em Inteligência Artificial (UMinho)</h1>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="chat">Tutor Chat</button>
+      <button class="tab-btn" data-tab="ux">Avaliação UX & Logs</button>
+      <button class="tab-btn" data-tab="prompt">Arquitetura & Prompt</button>
+    </div>
+
+    <section id="tab-chat" class="panel active">
+      <div class="chat-box" id="chatBox"></div>
+      <div class="chat-input-row">
+        <input id="userInput" placeholder="Escreve uma dúvida sobre a UC escolhida, pede um exercício ou cola a tua resolução..." />
+        <button class="primary" id="btnEnviar">Enviar</button>
+      </div>
+    </section>
+
+    <section id="tab-ux" class="panel">
+      <div class="metrics">
+        <div class="card"><div class="label">Interações</div><div class="val" id="mCount">0</div></div>
+        <div class="card"><div class="label">Latência média (simulada)</div><div class="val" id="mLat">0.00s</div></div>
+        <div class="card"><div class="label">UC ativa</div><div class="val" id="mUC" style="font-size:0.95rem">Introdução à IA</div></div>
+      </div>
+      <div class="card">
+        <h2>Registo de Sessão (formato .jsonl)</h2>
+        <pre id="logsView">Sem interações registadas ainda. Envia uma mensagem no separador Tutor Chat.</pre>
+      </div>
+    </section>
+
+    <section id="tab-prompt" class="panel">
+      <div class="card">
+        <h2>Pré-visualização dinâmica de <code>construir_system_prompt()</code></h2>
+        <pre id="promptPreview"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const EMENTAS = {
+      "Introdução à Inteligência Artificial": "- Agentes inteligentes e ambientes de tarefa (PEAS, racionalidade)\n- Procura não informada e informada (BFS, DFS, A*, heurísticas)\n- Representação de conhecimento e LLMs locais",
+      "Aprendizagem Automática / Machine Learning": "- Aprendizagem supervisionada e não supervisionada\n- Overfitting, validação cruzada e regularização\n- Métricas (accuracy, precision, recall, F1, ROC-AUC, limiar)",
+      "Programação em Lógica / Representação do Conhecimento": "- Lógica de predicados e Prolog (unificação, resolução, listas)\n- Regras de inferência (Modus Ponens, Modus Tollens)\n- Redes semânticas e interpretadores",
+      "Computação Evolucionária e Sistemas Bio-Inspirados": "- Algoritmos genéticos, modelos em ilha/celulares e GP\n- Inteligência de enxame (ACO, PSO, Evolução Diferencial)\n- Otimização multiobjetivo (Pareto)",
+      "Engenharia de Dados": "- Bases de dados relacionais (PostgreSQL) e pipelines ETL\n- Qualidade de dados, ingestão e orquestração (Prefect)\n- Notação BPMN para processos de dados",
+      "Engenharia de Sistemas de IA, MLOps e Ética": "- Rastreio de experiências (MLflow) e reprodutibilidade\n- Requisitos ISO/IEC 25010:2023\n- Conformidade ética e EU AI Act",
+      "Processamento de Linguagem Natural e LLMs": "- Modelação de tópicos (LDA, BERTopic, c-TF-IDF)\n- Transformers, RAG e execução local com Ollama\n- Avaliação de alucinações e segurança",
+      "Visão Computacional": "- Processamento de imagem e extração de características\n- Deteção de objetos 2D (ex.: KITTI) e segmentação\n- CNNs e métricas (IoU, mAP)",
+      "Outra UC (Ementa Personalizada)": "- Insere aqui os tópicos/ementa da UC..."
+    };
+
+    const els = {
+      modelo: document.getElementById('modelo'),
+      ucSelect: document.getElementById('ucSelect'),
+      nivel: document.getElementById('nivel'),
+      modo: document.getElementById('modo'),
+      temperatura: document.getElementById('temperatura'),
+      tempVal: document.getElementById('tempVal'),
+      ementa: document.getElementById('ementa'),
+      chatBox: document.getElementById('chatBox'),
+      userInput: document.getElementById('userInput'),
+      btnEnviar: document.getElementById('btnEnviar'),
+      btnLimpar: document.getElementById('btnLimpar'),
+      promptPreview: document.getElementById('promptPreview'),
+      logsView: document.getElementById('logsView'),
+      mCount: document.getElementById('mCount'),
+      mLat: document.getElementById('mLat'),
+      mUC: document.getElementById('mUC'),
+    };
+
+    Object.keys(EMENTAS).forEach(uc => {
+      const opt = document.createElement('option');
+      opt.value = uc; opt.textContent = uc;
+      els.ucSelect.appendChild(opt);
+    });
+    els.ementa.value = EMENTAS[els.ucSelect.value];
+
+    const logs = [];
+
+    function construirSystemPrompt() {
+      const instrucoes = {
+        "Explicar Conteúdo": "Explica o conceito de forma clara, estruturada e progressiva. Inclui definição intuitiva, exemplo prático e uma verificação rápida de compreensão.",
+        "Propor Exercício": "Propõe 1 exercício adequado ao nível indicado (sem revelar logo a solução). Indica critérios de avaliação e pede ao estudante que tente resolver.",
+        "Feedback Personalizado": "Avalia a tentativa do estudante: (1) o que está correto, (2) onde há erro ou lacuna, (3) dica orientada (Socrática) e (4) próximo passo recomendado."
+      };
+      return `És um tutor virtual académico do Mestrado em Inteligência Artificial da Universidade do Minho.
+Unidade Curricular ativa: '${els.ucSelect.value}'.
+Nível do estudante: ${els.nivel.value}.
+Modo ativo: ${els.modo.value}. ${instrucoes[els.modo.value] || ''}
+Regras pedagógicas e éticas:
+- Baseia-te preferencialmente na ementa fornecida; se algo não constar, assinala-o explicitamente.
+- Evita fabricar referências bibliográficas, datas ou notas de avaliação.
+- Incentiva aprendizagem ativa; não substituas o esforço do estudante.
+- Responde em português europeu claro e objetivo.
+
+Ementa de referência:
+${els.ementa.value}`;
+    }
+
+    function updatePreview() {
+      els.tempVal.textContent = els.temperatura.value;
+      els.mUC.textContent = els.ucSelect.value;
+      els.promptPreview.textContent = construirSystemPrompt();
+    }
+
+    els.ucSelect.addEventListener('change', () => {
+      els.ementa.value = EMENTAS[els.ucSelect.value] || '';
+      updatePreview();
+    });
+
+    function addMsg(role, text, metaText = '') {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      if (metaText) {
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = metaText;
+        div.appendChild(meta);
+      }
+      els.chatBox.appendChild(div);
+      els.chatBox.scrollTop = els.chatBox.scrollHeight;
+    }
+
+    function enviar() {
+      const q = els.userInput.value.trim();
+      if (!q) return;
+      addMsg('user', q);
+      els.userInput.value = '';
+      const latencia = Number((0.4 + Math.random() * 1.1).toFixed(2));
+      const resp = `[Simulação — ${els.ucSelect.value} | ${els.modo.value} | ${els.nivel.value}]
+
+Resposta contextualizada à ementa ativa sobre: "${q}".`;
+      addMsg('assistant', resp, `UC: ${els.ucSelect.value} | Modelo: ${els.modelo.value} | Latência: ${latencia}s (simulada)`);
+      logs.push({ timestamp: new Date().toISOString().slice(0, 19), uc: els.ucSelect.value, modelo: els.modelo.value, modo: els.modo.value, nivel: els.nivel.value, pergunta: q, latencia_s: latencia });
+      els.mCount.textContent = String(logs.length);
+      els.mLat.textContent = `${(logs.reduce((s, x) => s + x.latencia_s, 0) / logs.length).toFixed(2)}s`;
+      els.logsView.textContent = logs.map(l => JSON.stringify(l)).join('
+');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    [els.modelo, els.nivel, els.modo, els.temperatura, els.ementa].forEach(el => {
+      el.addEventListener('input', updatePreview);
+      el.addEventListener('change', updatePreview);
+    });
+    els.btnEnviar.addEventListener('click', enviar);
+    els.userInput.addEventListener('keydown', e => { if (e.key === 'Enter') enviar(); });
+    els.btnLimpar.addEventListener('click', () => { els.chatBox.innerHTML = ''; });
+
+    updatePreview();
+    addMsg('assistant', 'Bem-vindo ao Tutor Virtual Multi-UC do Mestrado em Inteligência Artificial (UMinho). Seleciona a unidade curricular na barra lateral e escreve a tua dúvida.');
+  </script>
+</body>
+</html>
